@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+secrets.*
+
+# Databases / local data
+*.sqlite
+*.sqlite3
+*.db
+
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+*.lcov
+
+# Logs
+*.log
+logs/
+
+# LaTeX / build artifacts (not part of this app)
+*.tex
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.pdf
+*.docx
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
