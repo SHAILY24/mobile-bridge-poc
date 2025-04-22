@@ -1,0 +1,35 @@
+# mobile-bridge PoC
+
+> **PoC banner:** simulated telemetry, simulated push providers, no real vehicle data.
+
+## About this PoC
+A FastAPI + React proof-of-concept that puts a Python backend between a React "mobile" client and a simulated vehicle fleet. It is a working reference for a Python + Cloud + Mobile-bridge backend: the service that sits between a connected-vehicle cloud platform and the consumer mobile apps that consume it. Source is in this repo — the **Source** tab on the site is an in-page browser of every file.
+
+## What it demonstrates
+- **Python backend** — FastAPI + async SQLAlchemy 2 + Alembic. No blocking I/O in routes. 23 pytest unit tests + a 44-assertion end-to-end harness, all green.
+- **Cloud-ready shape** — 12-factor config via `pydantic-settings`, stateless workers behind pm2 + nginx, SQLite locally but Postgres-ready via DSN swap (Alembic already in place).
+- **Mobile integration** — JWT access (15 min) + refresh (7 days) flow with RFC 7519 `jti` per issuance; axios request + response interceptors on the client; device registration endpoint; cursor pagination for mobile-friendly lists; OTA manifest endpoint.
+- **Offline-first** — `/api/sync` accepts batched ops with per-op UUID idempotency keys; the frontend mobile-sim queues writes while offline and flushes on reconnect.
+- **Low-latency data delivery** — WebSocket push on `/ws/telemetry` (not polling); cursor pagination (not `OFFSET`); every activity-log row on the mobile-sim page shows round-trip latency.
+- **Push simulated** — `/api/notify` logs the FCM / APNs call it *would* have made. No real keys in repo. The dispatcher is one function (`services/push.dispatch`) — swap the body to plug in real providers, the route shape doesn't change.
+
+## Key technical decisions
+- **Async SQLAlchemy 2** — modern `select()` + `AsyncSession`. `expire_on_commit=False` so response serialisation doesn't trigger extra round-trips.
+- **JWT with `jti`** — every issued token gets a fresh UUID4 `jti` so back-to-back refreshes produce byte-distinct tokens and a future denylist has a key to target. Refresh today is stateless (no DB revocation table); a proper denylist with reuse-detection is the right next step for production.
+- **Axios interceptors** — one request interceptor reads the access token at send time (avoids a race where a React query fires before `useEffect` has plumbed the token). One response interceptor catches 401, runs a single in-flight `/api/auth/refresh`, and replays the original request. A timer in the auth store also schedules a proactive refresh 60 seconds before expiry, so an idle tab never lapses.
+- **Cursor pagination** — opaque base64 cursors over `trip_id`. Stable under inserts, no `OFFSET` scan.
+- **Idempotency-keyed sync** — every op carries a UUID; the server keys inserts on it. Retry storms are free. Conflict policy: server-wins on same-record newer-timestamp, otherwise last-write-wins; conflicts returned verbatim so the UI can surface them.
+- **WebSocket for live telemetry** — in-process round-robin simulator with a per-VIN `VinState` (speed random walk, battery drain proportional to speed, position walk along heading). Same shape as a Redis pub/sub behind the broadcaster; scaling moves the state dict, not the route.
+- **tz-aware datetime handling** — both `telemetry.py` and `sync.py` explicitly coerce SQLite-read `DateTime(timezone=True)` values to UTC-aware before any comparison. SQLite returns them naive even when they were written aware; skipping the coercion ships a latent `TypeError` on the second write for a given VIN.
+
+## Hardest piece
+The sync conflict resolution. A mobile client can queue a `note.update` on the same record another client edited while it was offline — server-wins on same-record edits is easy to state and painful to get right when the "same record" is identified by the client's local UUID on first sync but by the server id on the second. The engine keys on `(op-family, payload.id|record_id|note_id)`, writes a `SyncOp` row on every applied op so the idempotency-key lookup is O(1) on retry, and returns conflicts to the client verbatim so the UI can decide whether to merge or discard. No three-way merge yet — PoC scope.
+
+## Production scaling path
+- **SQLite → Postgres** — DSN swap; Alembic migrations already in place.
+- **In-process `VinState` dict → Redis** — the WebSocket handler reads and writes through Redis instead of a process-local dict; multiple uvicorn workers then share the simulation state.
+- **Simulated push → real FCM / APNs** — secrets into a managed secret store, replace the body of `services.push.dispatch` with a real provider SDK call. Route shape, auth, device lookup unchanged.
+- **Single pm2 process → container** — already stateless (modulo the WS dict, addressed above). `/health` endpoint is already present for load-balancer liveness.
+
+## On AI usage
+Built with an AI coding assistant as a pair-programmer. The API contract, sync conflict strategy, choice of cursor pagination over offset, the JWT refresh interceptor approach, and the async session lifecycle / tz-aware datetime debugging were author-driven design decisions. The assistant handled scaffolding, boilerplate, and a second pair of eyes on edge cases. Every file went through review.
