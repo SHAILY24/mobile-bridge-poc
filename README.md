@@ -20,7 +20,7 @@ A small, end-to-end working stand-in for the kind of service a vehicle
 OEM or a Tier-1 supplier would ship. Both halves of the app are meant
 to be clicked:
 
-- **Dashboard** shows the live WebSocket stream — a physics-coherent
+- **Dashboard** shows the live WebSocket stream, a physics-coherent
   simulator (per-VIN state, mean-reverting speed, battery drain
   proportional to speed) pushes a frame every 2 seconds, round-robin
   across 3 seeded VINs.
@@ -70,9 +70,9 @@ uv run uvicorn src.main:app --reload --port 13760
   (role `fleet-admin`).
 - Seeded VINs (synthetic, OEM-neutral; invented but structurally
   valid):
-  - `1ZVBP8AM5C0000001` — Compact EV
-  - `2T1BURHE0J0000002` — Mid-size Sedan
-  - `3VWLL7AJ9B0000003` — Crossover EV
+  - `1ZVBP8AM5C0000001`: Compact EV
+  - `2T1BURHE0J0000002`: Mid-size Sedan
+  - `3VWLL7AJ9B0000003`: Crossover EV
 
 ### Frontend
 
@@ -210,17 +210,6 @@ static frontend build and reverse-proxying `/api`, `/ws`, `/docs`,
 `/openapi.json`, `/health`) is described in `docs/ARCHITECTURE.md` §6,
 along with the scale path to Postgres, a Redis-backed broadcaster, and
 containerised workers.
-
----
-
-## AI usage
-
-Built with an AI coding assistant as a pair-programmer. Design
-decisions — the API contract, the sync conflict strategy, cursor
-pagination over offset, the JWT refresh interceptor approach, and the
-async session lifecycle / tz-aware datetime debugging — were
-author-driven. The assistant handled scaffolding, boilerplate, and a
-second pair of eyes on edge cases. Every file went through review.
 
 ---
 
