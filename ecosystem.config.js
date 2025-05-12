@@ -1,9 +1,9 @@
 module.exports = {
   apps: [
     {
-      name: 'mobile-bridge-backend',
+      name: 'demo-mbridge-backend',
       script: 'uv',
-      args: 'run uvicorn src.main:app --host 127.0.0.1 --port 13760',
+      args: 'run uvicorn src.main:app --host 127.0.0.1 --port 13580',
       cwd: './backend',
       interpreter: 'none',
       autorestart: true,

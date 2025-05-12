@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     app_name: str = "mobile-bridge-poc"
     app_env: str = "dev"
-    app_port: int = 13760
+    app_port: int = 13580
 
     jwt_secret: str = "dev-insecure-secret-change-me"
     jwt_algorithm: str = "HS256"
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     apns_team_id: str = "simulate"
     apns_key_id: str = "simulate"
 
-    cors_origins: str = "https://mobile-bridge.example.com,http://localhost:5173"
+    cors_origins: str = "https://mbridge.shaily.dev,http://localhost:5173"
 
     @property
     def cors_origins_list(self) -> list[str]:
